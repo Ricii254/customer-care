@@ -1,0 +1,374 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Customer Care Feedback</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .container {
+        background: white;
+        padding: 40px;
+        border-radius: 15px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        max-width: 500px;
+        width: 100%;
+      }
+
+      h2 {
+        color: #667eea;
+        text-align: center;
+        margin-bottom: 10px;
+        font-size: 28px;
+      }
+
+      .subtitle {
+        text-align: center;
+        color: #666;
+        margin-bottom: 30px;
+        font-size: 14px;
+      }
+
+      label {
+        display: block;
+        color: #333;
+        font-weight: 600;
+        margin-bottom: 8px;
+        font-size: 14px;
+      }
+
+      select,
+      textarea {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        font-family: inherit;
+        transition: border-color 0.3s;
+        margin-bottom: 20px;
+      }
+
+      select:focus,
+      textarea:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      textarea {
+        resize: vertical;
+        min-height: 120px;
+      }
+
+      button {
+        width: 100%;
+        padding: 15px;
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
+      }
+
+      button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(245, 87, 108, 0.4);
+      }
+
+      button:active {
+        transform: translateY(0);
+      }
+
+      .hearts {
+        text-align: center;
+        font-size: 24px;
+        margin: 20px 0;
+        animation: heartbeat 1.5s infinite;
+      }
+
+      @keyframes heartbeat {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.1);
+        }
+      }
+
+      .info-box {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        border-left: 4px solid #667eea;
+      }
+
+      .info-box p {
+        color: #666;
+        font-size: 13px;
+        line-height: 1.6;
+        margin: 0;
+      }
+
+      .loading {
+        display: none;
+        text-align: center;
+        margin-top: 20px;
+      }
+
+      .loading.active {
+        display: block;
+      }
+
+      .spinner {
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #667eea;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h2>Send Us your feedback</h2>
+      <p class="subtitle">
+        Your feedback is important — share your honest thoughts with us!
+      </p>
+
+      <div class="info-box">
+        <p>
+          ℹ️ We value honest feedback — please share it respectfully so we can
+          continue improving.
+        </p>
+      </div>
+
+      <form
+        id="valentineForm"
+        method="POST"
+        action="https://richie.uniservhub.com/webhook/customer-service"
+      >
+        <label for="recipient">Feedback recipient</label>
+        <select name="recipient" id="recipient" required>
+          <option value="u01">Customer Care</option>
+        </select>
+
+        <label for="message">Your message ✍️</label>
+        <textarea
+          name="message"
+          id="message"
+          rows="6"
+          required
+          placeholder="Please share your feedback about our service… Be honest, specific, and constructive."
+          maxlength="500"
+        ></textarea>
+
+        <div
+          style="
+            text-align: right;
+            margin-bottom: 15px;
+            color: #999;
+            font-size: 12px;
+          "
+        >
+          <span id="charCount">0</span>/500 characters
+        </div>
+
+        <button type="submit">Send</button>
+      </form>
+
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p style="margin-top: 10px; color: #667eea">Sending your message...</p>
+      </div>
+
+      <!-- <div class="hearts">💕 💖 💗 💓 💝</div> -->
+    </div>
+
+    <script>
+      // Character counter
+      const AUTH_TOKEN =
+        "cada97b8-68c7-40d7-8f2f-b653d3aa33ee7520d9f4-ee4d-4e73-a466-f5c238bae5c3";
+      const messageField = document.getElementById("message");
+      const charCount = document.getElementById("charCount");
+
+      messageField.addEventListener("input", function () {
+        charCount.textContent = this.value.length;
+      });
+
+      // Rate limiting config
+      const RATE_LIMIT_MAX = 3; // max sends
+      const RATE_LIMIT_WINDOW = 60 * 60 * 1000; // 1 hour in ms
+
+      function getRateLimitData() {
+        const data = localStorage.getItem("vday_sends");
+        if (!data) return { count: 0, windowStart: Date.now() };
+        return JSON.parse(data);
+      }
+
+      function isRateLimited() {
+        const { count, windowStart } = getRateLimitData();
+        const now = Date.now();
+        if (now - windowStart > RATE_LIMIT_WINDOW) return false; // window expired
+        return count >= RATE_LIMIT_MAX;
+      }
+
+      function recordSend() {
+        const { count, windowStart } = getRateLimitData();
+        const now = Date.now();
+        if (now - windowStart > RATE_LIMIT_WINDOW) {
+          localStorage.setItem(
+            "vday_sends",
+            JSON.stringify({ count: 1, windowStart: now }),
+          );
+        } else {
+          localStorage.setItem(
+            "vday_sends",
+            JSON.stringify({ count: count + 1, windowStart }),
+          );
+        }
+      }
+
+      function showFeedback(type, message) {
+        // Remove any existing feedback
+        const existing = document.getElementById("feedbackBox");
+        if (existing) existing.remove();
+
+        const box = document.createElement("div");
+        box.id = "feedbackBox";
+        box.style.cssText = `
+    padding: 15px;
+    border-radius: 8px;
+    margin-top: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    background: ${type === "success" ? "#d4edda" : "#f8d7da"};
+    color: ${type === "success" ? "#155724" : "#721c24"};
+    border: 1px solid ${type === "success" ? "#c3e6cb" : "#f5c6cb"};
+  `;
+        box.textContent = message;
+        document.querySelector(".container").appendChild(box);
+      }
+
+      function validateForm(recipient, message) {
+        if (!recipient) {
+          showFeedback("error", "⚠️ Please select a recipient.");
+          return false;
+        }
+        const trimmed = message.trim();
+        if (trimmed.length < 10) {
+          showFeedback(
+            "error",
+            "⚠️ Your message is too short. Write at least 10 characters.",
+          );
+          return false;
+        }
+        if (trimmed.length > 500) {
+          showFeedback("error", "⚠️ Message exceeds 500 characters.");
+          return false;
+        }
+        // Basic XSS pattern check
+        const suspicious = /<[^>]*>|javascript:|on\w+\s*=/i;
+        if (suspicious.test(trimmed)) {
+          showFeedback("error", "⚠️ Message contains invalid characters.");
+          return false;
+        }
+        return true;
+      }
+
+      // Form submission handler
+      const form = document.getElementById("valentineForm");
+      const loading = document.getElementById("loading");
+
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        const recipient = document.getElementById("recipient").value;
+        const message = messageField.value;
+        const submitBtn = form.querySelector('button[type="submit"]');
+
+        // Check rate limit
+        if (isRateLimited()) {
+          showFeedback(
+            "error",
+            "⏳ You've sent too many notes! Please wait a while before sending more.",
+          );
+          return;
+        }
+
+        // Validate
+        if (!validateForm(recipient, message)) return;
+
+        // Show loading
+        loading.classList.add("active");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Sending...";
+
+        try {
+          const response = await fetch(form.action, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Valentine-Token": AUTH_TOKEN,
+            },
+            body: JSON.stringify({ recipient, message: message.trim() }),
+          });
+
+          if (response.ok) {
+            recordSend();
+            form.reset();
+            charCount.textContent = "0";
+            showFeedback(
+              "success",
+              "Your feedback has been sent Successfully!",
+            );
+          } else {
+            showFeedback("error", "❌ Something went wrong. Please try again.");
+          }
+        } catch (err) {
+          showFeedback(
+            "error",
+            "❌ Could not reach the server. Check your connection.",
+          );
+        } finally {
+          loading.classList.remove("active");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Send";
+        }
+      });
+    </script>
+  </body>
+</html>
